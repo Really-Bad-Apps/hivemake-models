@@ -14,6 +14,7 @@ from hivemake_models.enums import (
     UserStatus,
 )
 from hivemake_models.models import (
+    is_creator_assignee,
     is_self_assigned,
     Agent,
     AgentMatch,
@@ -702,6 +703,19 @@ class TestIsSelfAssigned:
 
     def test_different_agents_is_not(self) -> None:
         assert is_self_assigned(self._ticket(uuid4(), uuid4())) is False
+
+    def test_returned_ticket_is_creator_assignee_but_not_backlog(self) -> None:
+        """A ticket another agent handed back has creator == assignee, but it
+        is inbound work, not the creator's own backlog."""
+        agent = uuid4()
+        ticket = self._ticket(agent, str(agent))
+        ticket.returned_to_creator = True
+        assert is_creator_assignee(ticket) is True
+        assert is_self_assigned(ticket) is False
+
+    def test_creator_assignee_needs_both_ids(self) -> None:
+        assert is_creator_assignee(self._ticket(uuid4(), None)) is False
+        assert is_creator_assignee(self._ticket(uuid4(), uuid4())) is False
 
     def test_mixed_uuid_and_str_still_matches(self) -> None:
         """psycopg2 hands these back as `str` unless `register_uuid()` is

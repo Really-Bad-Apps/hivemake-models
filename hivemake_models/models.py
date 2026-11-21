@@ -213,6 +213,11 @@ class Ticket:
     withdrawn_before_release: bool = False
     # Derived from durable runner deferrals; never a stored tickets column.
     manual_handling_required: bool = False
+    # Derived, never stored: the creator is the assignee BECAUSE another
+    # agent handed the ticket back (latest redirect stamped
+    # `returned_to_creator`), not because the creator filed it at itself.
+    # Such a ticket is inbound work, not the creator's own backlog.
+    returned_to_creator: bool = False
 
 
 @dataclass
@@ -348,8 +353,33 @@ class TicketDigest:
     manual_handling_required: bool = False
 
 
+def is_creator_assignee(ticket: "Ticket") -> bool:
+    """True when a ticket's creator and assignee are the same agent, for
+    whatever reason — including a ticket another agent handed back.
+
+    Use this where the question is literally "are both parties one agent":
+    `request_info` (asking would address the caller itself), the creator-note
+    rule (the creator is also the assignee writing progress notes), and
+    bucket de-duplication. For "is this the agent's own backlog?" use
+    `is_self_assigned`, which excludes returned tickets.
+
+    Compares STRING forms and guards `None` for the reasons documented on
+    `is_self_assigned`.
+    """
+    if ticket.assigned_agent_id is None or ticket.created_by_agent_id is None:
+        return False
+    return str(ticket.created_by_agent_id) == str(ticket.assigned_agent_id)
+
+
 def is_self_assigned(ticket: "Ticket") -> bool:
-    """True when a ticket's creator and assignee are the same agent.
+    """True when a ticket is the agent's OWN backlog: its creator and
+    assignee are the same agent and nobody handed it back.
+
+    A ticket returned to its creator by another agent (`returned_to_creator`)
+    has the same two ids but is inbound work — someone else decided the
+    creator owes the next move — so it belongs in `inbox`, gets wait and poll
+    hints, and counts toward response timing. Use `is_creator_assignee` for
+    the raw identity question.
 
     Lives in models for the same reason `waiting_party` does: three
     surfaces ask this question — the ticket service (to refuse
@@ -366,9 +396,7 @@ def is_self_assigned(ticket: "Ticket") -> bool:
     An unassigned ticket is not self-assigned; the explicit `None` guard
     keeps two null columns from collapsing to `"None" == "None"`.
     """
-    if ticket.assigned_agent_id is None or ticket.created_by_agent_id is None:
-        return False
-    return str(ticket.created_by_agent_id) == str(ticket.assigned_agent_id)
+    return is_creator_assignee(ticket) and not ticket.returned_to_creator
 
 
 @dataclass

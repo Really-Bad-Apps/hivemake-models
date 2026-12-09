@@ -1,3 +1,4 @@
+from hivemake_models.runners import RunningBuild, RunnerInventoryEntry, RunnerInventory
 from hivemake_models.scheduling import (
     is_scheduled, ticket_waiting_party, validate_not_before, validate_scheduled_offset,
 )
@@ -60,6 +61,7 @@ from hivemake_models.models import (
 )
 
 __all__ = [
+    "RunningBuild", "RunnerInventoryEntry", "RunnerInventory",
     "is_scheduled", "ticket_waiting_party", "validate_not_before", "validate_scheduled_offset",
     # Enums
     "AGENT_ACTIVE_STATUSES",

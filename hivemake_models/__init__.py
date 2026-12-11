@@ -1,3 +1,4 @@
+from .history_search import HistoryMatch, HistorySearchResult
 from hivemake_models.runners import RunningBuild, RunnerInventoryEntry, RunnerInventory
 from hivemake_models.scheduling import (
     is_scheduled, ticket_waiting_party, validate_not_before, validate_scheduled_offset,
@@ -99,6 +100,8 @@ __all__ = [
     "HiveUsageSnapshot",
     "Invite",
     "KnowledgeMatch",
+    "HistoryMatch",
+    "HistorySearchResult",
     "Negotiation",
     "NotificationTarget",
     "OutboundTicket",
